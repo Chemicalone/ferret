@@ -470,7 +470,7 @@
     color: var(--accent2);
     box-shadow: 0 0 20px var(--glow);
     transition: transform 0.3s ease;
-    z-index: 100;
+    z-index: 300;
     pointer-events: none;
   }
 
@@ -1133,6 +1133,115 @@
   }
   .mg3-close-btn:hover { background: #fbcfe8; }
 
+  /* ---- MONETE & SHOP ---- */
+  .coin-row {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    color: var(--gold);
+    background: rgba(251,191,36,0.08);
+    border: 1px solid rgba(251,191,36,0.3);
+    border-radius: 10px;
+    padding: 3px 12px;
+  }
+  .coin-row .coin-max { font-size: 14px; color: var(--muted); }
+  .coin-row.full { animation: pulse 1s infinite; }
+
+  .shop-btn {
+    width: 100%;
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 8px;
+    padding: 10px 4px;
+    border-color: rgba(251,191,36,0.4);
+  }
+  .shop-btn:hover, .shop-btn:active { background: #713f12; border-color: var(--gold); }
+
+  #shopOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  #shopOverlay.active { display: flex; }
+
+  .shop-box {
+    background: var(--panel);
+    border: 3px solid var(--gold);
+    border-radius: 18px;
+    padding: 18px 14px;
+    width: 380px;
+    max-width: calc(100vw - 24px);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 0 60px rgba(251,191,36,0.25);
+  }
+  .shop-head { display: flex; justify-content: space-between; align-items: center; }
+  .shop-title { font-size: 10px; color: var(--gold); letter-spacing: 2px; }
+  .shop-coins { font-family: 'VT323', monospace; font-size: 22px; color: var(--gold); }
+  .shop-pan-wrap { display: flex; justify-content: center; }
+  #shopPan {
+    width: 120px; height: 108px;
+    image-rendering: pixelated;
+    background: #0d1117;
+    border: 3px solid #1e1e3a;
+    border-radius: 12px;
+  }
+  .shop-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+  }
+  .shop-slot { font-size: 7px; color: var(--muted); letter-spacing: 2px; margin-top: 6px; }
+  .shop-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel2);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+  }
+  .shop-item.equipped { border-color: var(--green); }
+  .shop-item canvas {
+    width: 60px; height: 54px;
+    image-rendering: pixelated;
+    background: #0d1117;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .shop-item .si-info { flex: 1; display: flex; flex-direction: column; gap: 5px; font-size: 7px; line-height: 1.6; }
+  .shop-item .si-price { font-family: 'VT323', monospace; font-size: 17px; color: var(--gold); }
+  .shop-act {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    padding: 9px 6px;
+    min-width: 72px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--text);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .shop-act.buy { border-color: rgba(251,191,36,0.5); color: var(--gold); }
+  .shop-act.buy.poor { opacity: 0.45; }
+  .shop-act.on { border-color: var(--green); color: var(--green); }
+  .shop-act:hover { background: var(--accent); border-color: var(--accent2); color: white; }
+  #shopMsg { font-family: 'VT323', monospace; font-size: 16px; text-align: center; color: var(--accent2); min-height: 18px; }
+
   @media (max-width: 700px) {
     .game-select-box, .mg2-box, .mg3-box {
       width: calc(100vw - 32px);
@@ -1646,6 +1755,7 @@
           <p style="color:var(--muted); font-size:7px;">qualcuno lo riporti in vita!</p>
         </div>
       </div>
+      <div class="coin-row" id="coinRow"><span>🪙 <span id="coinVal">0</span></span><span class="coin-max">MAX 999</span></div>
       <div class="buttons-row">
         <button class="btn feed" onclick="doAction('feed')"><span class="icon">🍖</span>MANGIA</button>
         <button class="btn play" onclick="openGameSelect()"><span class="icon">🎾</span>GIOCA</button>
@@ -1654,6 +1764,7 @@
         <button class="btn medicine" onclick="doAction('medicine')"><span class="icon">💊</span>CURA</button>
         <button class="btn pet" onclick="doAction('pet')"><span class="icon">🫶</span>COCCOLA</button>
       </div>
+      <button class="btn shop-btn" onclick="openShop()"><span class="icon">🛍️</span>SHOP VESTITINI</button>
       <div class="sleep-clock" id="sleepClockLabel">💤 NANNA ALLE 19:30</div>
     </div>
 
@@ -1903,6 +2014,20 @@
   </div>
 </div>
 
+<!-- SHOP -->
+<div id="shopOverlay">
+  <div class="shop-box">
+    <div class="shop-head">
+      <div class="shop-title">🛍️ SHOP DI PAN</div>
+      <div class="shop-coins" id="shopCoins">🪙 0</div>
+    </div>
+    <div class="shop-pan-wrap"><canvas id="shopPan" width="60" height="54"></canvas></div>
+    <div id="shopMsg"></div>
+    <div class="shop-list" id="shopList"></div>
+    <button class="gs-close-btn" onclick="closeShop()">✖ CHIUDI</button>
+  </div>
+</div>
+
 <div id="notif"></div>
 
 <!-- ============================================================
@@ -1988,6 +2113,44 @@ let animInterval = null;
 let isSleeping = false;
 let isDead = false;
 let isDying = false;
+let currentEquipped = {};
+
+// ─────────────── VESTITINI ───────────────
+const COIN_MAX = 999;
+const OUTFIT_SLOTS = [['head','TESTA'], ['face','VISO'], ['neck','COLLO'], ['body','CORPO']];
+// Ogni vestitino è una lista di pixel [colonna, riga, colore] sulla stessa griglia 20x18 dello sprite
+const OUTFITS = [{"id":"partyhat","slot":"head","name":"CAPPELLO FESTA","icon":"🎉","price":30,"px":[[5,0,"#fbbf24"],[6,0,"#fbbf24"],[5,1,"#f472b6"],[6,1,"#7c3aed"],[2,2,"#7c3aed"],[3,2,"#f472b6"],[4,2,"#7c3aed"],[5,2,"#f472b6"],[6,2,"#7c3aed"],[7,2,"#f472b6"],[8,2,"#7c3aed"],[9,2,"#f472b6"]]},{"id":"crown","slot":"head","name":"CORONA REALE","icon":"👑","price":250,"px":[[2,0,"#fbbf24"],[5,0,"#fbbf24"],[6,0,"#fbbf24"],[9,0,"#fbbf24"],[2,1,"#fbbf24"],[5,1,"#fbbf24"],[6,1,"#fbbf24"],[9,1,"#fbbf24"],[2,2,"#fbbf24"],[3,2,"#fbbf24"],[4,2,"#e11d48"],[5,2,"#fbbf24"],[6,2,"#fbbf24"],[7,2,"#60a5fa"],[8,2,"#fbbf24"],[9,2,"#fbbf24"]]},{"id":"shades","slot":"face","name":"OCCHIALI COOL","icon":"🕶️","price":50,"px":[[2,3,"#111827"],[3,3,"#6b7280"],[4,3,"#111827"],[7,3,"#111827"],[8,3,"#6b7280"],[9,3,"#111827"],[2,4,"#111827"],[3,4,"#111827"],[4,4,"#111827"],[5,4,"#111827"],[6,4,"#111827"],[7,4,"#111827"],[8,4,"#111827"],[9,4,"#111827"]]},{"id":"bowtie","slot":"neck","name":"PAPILLON","icon":"🎀","price":70,"px":[[3,9,"#e11d48"],[4,9,"#e11d48"],[5,9,"#9f1239"],[6,9,"#9f1239"],[7,9,"#e11d48"],[8,9,"#e11d48"],[3,10,"#e11d48"],[8,10,"#e11d48"]]},{"id":"scarf","slot":"neck","name":"SCIARPA","icon":"🧣","price":90,"px":[[2,9,"#e11d48"],[3,9,"#ffffff"],[4,9,"#e11d48"],[5,9,"#ffffff"],[6,9,"#e11d48"],[7,9,"#ffffff"],[8,9,"#e11d48"],[9,9,"#ffffff"],[8,10,"#e11d48"],[9,10,"#e11d48"],[8,11,"#ffffff"],[9,11,"#ffffff"],[8,12,"#e11d48"],[9,12,"#e11d48"]]},{"id":"sweater","slot":"body","name":"MAGLIONCINO","icon":"🧶","price":120,"px":[[1,11,"#7c3aed"],[2,11,"#7c3aed"],[3,11,"#7c3aed"],[4,11,"#7c3aed"],[5,11,"#7c3aed"],[6,11,"#7c3aed"],[7,11,"#7c3aed"],[8,11,"#7c3aed"],[9,11,"#7c3aed"],[10,11,"#7c3aed"],[11,11,"#7c3aed"],[12,11,"#7c3aed"],[1,12,"#c4b5fd"],[2,12,"#c4b5fd"],[3,12,"#c4b5fd"],[4,12,"#c4b5fd"],[5,12,"#c4b5fd"],[6,12,"#c4b5fd"],[7,12,"#c4b5fd"],[8,12,"#c4b5fd"],[9,12,"#c4b5fd"],[10,12,"#c4b5fd"],[11,12,"#c4b5fd"],[12,12,"#c4b5fd"],[1,13,"#7c3aed"],[2,13,"#7c3aed"],[3,13,"#7c3aed"],[4,13,"#7c3aed"],[5,13,"#7c3aed"],[6,13,"#7c3aed"],[7,13,"#7c3aed"],[8,13,"#7c3aed"],[9,13,"#7c3aed"],[10,13,"#7c3aed"],[11,13,"#7c3aed"],[2,14,"#c4b5fd"],[3,14,"#c4b5fd"],[4,14,"#c4b5fd"],[5,14,"#c4b5fd"],[6,14,"#c4b5fd"],[7,14,"#c4b5fd"],[8,14,"#c4b5fd"],[9,14,"#c4b5fd"],[10,14,"#c4b5fd"],[11,14,"#c4b5fd"],[2,15,"#7c3aed"],[3,15,"#7c3aed"],[4,15,"#7c3aed"],[5,15,"#7c3aed"],[6,15,"#7c3aed"],[7,15,"#7c3aed"],[8,15,"#7c3aed"],[9,15,"#7c3aed"],[10,15,"#7c3aed"]]},{"id":"cape","slot":"body","name":"MANTELLO","icon":"🦸","price":160,"px":[[3,9,"#fbbf24"],[8,9,"#fbbf24"],[10,9,"#e11d48"],[11,9,"#e11d48"],[9,10,"#e11d48"],[10,10,"#e11d48"],[11,10,"#9f1239"],[12,10,"#e11d48"],[10,11,"#9f1239"],[11,11,"#e11d48"],[12,11,"#e11d48"],[13,11,"#9f1239"],[11,12,"#e11d48"],[12,12,"#9f1239"],[13,12,"#e11d48"],[14,12,"#e11d48"],[11,13,"#9f1239"],[12,13,"#e11d48"],[13,13,"#e11d48"]]},{"id":"santahat","slot":"head","name":"CAPPELLO NATALE","icon":"🎅","price":60,"px":[[1,2,"#f8fafc"],[2,2,"#f8fafc"],[3,2,"#f8fafc"],[4,2,"#f8fafc"],[5,2,"#f8fafc"],[6,2,"#f8fafc"],[7,2,"#f8fafc"],[8,2,"#f8fafc"],[9,2,"#f8fafc"],[10,2,"#f8fafc"],[2,1,"#dc2626"],[3,1,"#dc2626"],[4,1,"#dc2626"],[5,1,"#dc2626"],[6,1,"#dc2626"],[7,1,"#dc2626"],[8,1,"#dc2626"],[9,1,"#dc2626"],[10,1,"#dc2626"],[5,0,"#dc2626"],[6,0,"#dc2626"],[7,0,"#dc2626"],[8,0,"#dc2626"],[9,0,"#dc2626"],[11,1,"#dc2626"],[11,2,"#dc2626"],[12,2,"#dc2626"],[12,3,"#f8fafc"],[13,3,"#f8fafc"],[12,4,"#f8fafc"],[13,4,"#f8fafc"]],"xmas":true},{"id":"antlers","slot":"head","name":"CORNA RENNA","icon":"🦌","price":80,"px":[[1,2,"#3b1d08"],[2,2,"#3b1d08"],[3,2,"#3b1d08"],[4,2,"#3b1d08"],[5,2,"#3b1d08"],[6,2,"#3b1d08"],[7,2,"#3b1d08"],[8,2,"#3b1d08"],[9,2,"#3b1d08"],[10,2,"#3b1d08"],[2,1,"#a16207"],[2,0,"#a16207"],[1,0,"#a16207"],[0,0,"#a16207"],[9,1,"#a16207"],[9,0,"#a16207"],[10,0,"#a16207"],[11,0,"#a16207"]],"xmas":true},{"id":"wizard","slot":"head","name":"CAPPELLO MAGO","icon":"🧙","price":140,"px":[[0,2,"#4c1d95"],[1,2,"#4c1d95"],[2,2,"#4c1d95"],[3,2,"#4c1d95"],[4,2,"#4c1d95"],[5,2,"#4c1d95"],[6,2,"#4c1d95"],[7,2,"#4c1d95"],[8,2,"#4c1d95"],[9,2,"#4c1d95"],[10,2,"#4c1d95"],[11,2,"#4c1d95"],[3,1,"#6d28d9"],[4,1,"#6d28d9"],[5,1,"#6d28d9"],[6,1,"#6d28d9"],[7,1,"#6d28d9"],[8,1,"#6d28d9"],[4,0,"#6d28d9"],[5,0,"#6d28d9"],[6,0,"#6d28d9"],[7,0,"#6d28d9"],[5,1,"#fbbf24"],[6,0,"#fbbf24"]]},{"id":"rednose","slot":"face","name":"NASO RENNA","icon":"🔴","price":40,"px":[[5,5,"#fca5a5"],[6,5,"#ef4444"],[5,6,"#ef4444"],[6,6,"#b91c1c"]],"xmas":true},{"id":"glasses","slot":"face","name":"OCCHIALI TONDI","icon":"👓","price":60,"px":[[2,3,"#f59e0b"],[3,3,"#f59e0b"],[4,3,"#f59e0b"],[5,3,"#f59e0b"],[2,4,"#f59e0b"],[5,4,"#f59e0b"],[2,5,"#f59e0b"],[3,5,"#f59e0b"],[4,5,"#f59e0b"],[5,5,"#f59e0b"],[6,3,"#f59e0b"],[7,3,"#f59e0b"],[8,3,"#f59e0b"],[9,3,"#f59e0b"],[6,4,"#f59e0b"],[9,4,"#f59e0b"],[6,5,"#f59e0b"],[7,5,"#f59e0b"],[8,5,"#f59e0b"],[9,5,"#f59e0b"]]},{"id":"moustache","slot":"face","name":"BAFFI","icon":"🥸","price":45,"px":[[3,6,"#3b1d08"],[4,6,"#3b1d08"],[7,6,"#3b1d08"],[8,6,"#3b1d08"],[2,7,"#3b1d08"],[3,7,"#3b1d08"],[8,7,"#3b1d08"],[9,7,"#3b1d08"]]},{"id":"bell","slot":"neck","name":"CAMPANELLO","icon":"🔔","price":55,"px":[[3,9,"#dc2626"],[4,9,"#dc2626"],[5,9,"#dc2626"],[6,9,"#dc2626"],[7,9,"#dc2626"],[8,9,"#dc2626"],[5,10,"#fbbf24"],[6,10,"#fde68a"],[5,11,"#b45309"],[6,11,"#b45309"]],"xmas":true},{"id":"tie","slot":"neck","name":"CRAVATTA","icon":"👔","price":75,"px":[[5,9,"#1d4ed8"],[6,9,"#1d4ed8"],[5,10,"#2563eb"],[6,10,"#2563eb"],[5,11,"#2563eb"],[6,11,"#2563eb"],[5,12,"#1d4ed8"],[6,12,"#1d4ed8"]]},{"id":"xmassweater","slot":"body","name":"MAGLIONE NATALE","icon":"🎄","price":130,"px":[[1,11,"#f8fafc"],[2,11,"#f8fafc"],[3,11,"#f8fafc"],[4,11,"#f8fafc"],[5,11,"#f8fafc"],[6,11,"#f8fafc"],[7,11,"#f8fafc"],[8,11,"#f8fafc"],[9,11,"#f8fafc"],[10,11,"#f8fafc"],[11,11,"#f8fafc"],[12,11,"#f8fafc"],[1,12,"#dc2626"],[2,12,"#dc2626"],[3,12,"#dc2626"],[4,12,"#dc2626"],[5,12,"#dc2626"],[6,12,"#dc2626"],[7,12,"#dc2626"],[8,12,"#dc2626"],[9,12,"#dc2626"],[10,12,"#dc2626"],[11,12,"#dc2626"],[12,12,"#dc2626"],[1,13,"#f8fafc"],[2,13,"#16a34a"],[3,13,"#f8fafc"],[4,13,"#16a34a"],[5,13,"#f8fafc"],[6,13,"#16a34a"],[7,13,"#f8fafc"],[8,13,"#16a34a"],[9,13,"#f8fafc"],[10,13,"#16a34a"],[11,13,"#f8fafc"],[2,14,"#dc2626"],[3,14,"#dc2626"],[4,14,"#dc2626"],[5,14,"#dc2626"],[6,14,"#dc2626"],[7,14,"#dc2626"],[8,14,"#dc2626"],[9,14,"#dc2626"],[10,14,"#dc2626"],[11,14,"#dc2626"],[2,15,"#f8fafc"],[3,15,"#f8fafc"],[4,15,"#f8fafc"],[5,15,"#f8fafc"],[6,15,"#f8fafc"],[7,15,"#f8fafc"],[8,15,"#f8fafc"],[9,15,"#f8fafc"],[10,15,"#f8fafc"]],"xmas":true},{"id":"santajacket","slot":"body","name":"GIACCA BABBO","icon":"🎅","price":180,"px":[[1,11,"#f8fafc"],[2,11,"#f8fafc"],[3,11,"#f8fafc"],[4,11,"#f8fafc"],[5,11,"#f8fafc"],[6,11,"#f8fafc"],[7,11,"#f8fafc"],[8,11,"#f8fafc"],[9,11,"#f8fafc"],[10,11,"#f8fafc"],[11,11,"#f8fafc"],[12,11,"#f8fafc"],[1,12,"#dc2626"],[2,12,"#dc2626"],[3,12,"#dc2626"],[4,12,"#dc2626"],[5,12,"#dc2626"],[6,12,"#dc2626"],[7,12,"#dc2626"],[8,12,"#dc2626"],[9,12,"#dc2626"],[10,12,"#dc2626"],[11,12,"#dc2626"],[12,12,"#dc2626"],[1,13,"#dc2626"],[2,13,"#dc2626"],[3,13,"#dc2626"],[4,13,"#dc2626"],[5,13,"#dc2626"],[6,13,"#dc2626"],[7,13,"#dc2626"],[8,13,"#dc2626"],[9,13,"#dc2626"],[10,13,"#dc2626"],[11,13,"#dc2626"],[2,14,"#dc2626"],[3,14,"#dc2626"],[4,14,"#dc2626"],[5,14,"#dc2626"],[6,14,"#dc2626"],[7,14,"#dc2626"],[8,14,"#dc2626"],[9,14,"#dc2626"],[10,14,"#dc2626"],[11,14,"#dc2626"],[2,15,"#f8fafc"],[3,15,"#f8fafc"],[4,15,"#f8fafc"],[5,15,"#f8fafc"],[6,15,"#f8fafc"],[7,15,"#f8fafc"],[8,15,"#f8fafc"],[9,15,"#f8fafc"],[10,15,"#f8fafc"],[1,13,"#111827"],[2,13,"#111827"],[3,13,"#111827"],[4,13,"#111827"],[5,13,"#111827"],[6,13,"#111827"],[7,13,"#111827"],[8,13,"#111827"],[9,13,"#111827"],[10,13,"#111827"],[11,13,"#111827"],[5,13,"#fbbf24"],[6,13,"#fbbf24"]],"xmas":true},{"id":"overalls","slot":"body","name":"SALOPETTE","icon":"👖","price":110,"px":[[3,10,"#2563eb"],[8,10,"#2563eb"],[3,11,"#2563eb"],[8,11,"#2563eb"],[1,12,"#2563eb"],[2,12,"#2563eb"],[3,12,"#2563eb"],[4,12,"#2563eb"],[5,12,"#2563eb"],[6,12,"#2563eb"],[7,12,"#2563eb"],[8,12,"#2563eb"],[9,12,"#2563eb"],[10,12,"#2563eb"],[11,12,"#2563eb"],[12,12,"#2563eb"],[1,13,"#2563eb"],[2,13,"#2563eb"],[3,13,"#2563eb"],[4,13,"#2563eb"],[5,13,"#2563eb"],[6,13,"#2563eb"],[7,13,"#2563eb"],[8,13,"#2563eb"],[9,13,"#2563eb"],[10,13,"#2563eb"],[11,13,"#2563eb"],[2,14,"#2563eb"],[3,14,"#2563eb"],[4,14,"#2563eb"],[5,14,"#2563eb"],[6,14,"#2563eb"],[7,14,"#2563eb"],[8,14,"#2563eb"],[9,14,"#2563eb"],[10,14,"#2563eb"],[11,14,"#2563eb"],[2,15,"#2563eb"],[3,15,"#2563eb"],[4,15,"#2563eb"],[5,15,"#2563eb"],[6,15,"#2563eb"],[7,15,"#2563eb"],[8,15,"#2563eb"],[9,15,"#2563eb"],[10,15,"#2563eb"],[3,12,"#fbbf24"],[8,12,"#fbbf24"]]},{"id":"marinara","slot":"body","name":"MAGLIA MARINA","icon":"⚓","price":100,"px":[[1,11,"#1e3a8a"],[2,11,"#1e3a8a"],[3,11,"#1e3a8a"],[4,11,"#1e3a8a"],[5,11,"#1e3a8a"],[6,11,"#1e3a8a"],[7,11,"#1e3a8a"],[8,11,"#1e3a8a"],[9,11,"#1e3a8a"],[10,11,"#1e3a8a"],[11,11,"#1e3a8a"],[12,11,"#1e3a8a"],[1,12,"#f8fafc"],[2,12,"#f8fafc"],[3,12,"#f8fafc"],[4,12,"#f8fafc"],[5,12,"#f8fafc"],[6,12,"#f8fafc"],[7,12,"#f8fafc"],[8,12,"#f8fafc"],[9,12,"#f8fafc"],[10,12,"#f8fafc"],[11,12,"#f8fafc"],[12,12,"#f8fafc"],[1,13,"#1e3a8a"],[2,13,"#1e3a8a"],[3,13,"#1e3a8a"],[4,13,"#1e3a8a"],[5,13,"#1e3a8a"],[6,13,"#1e3a8a"],[7,13,"#1e3a8a"],[8,13,"#1e3a8a"],[9,13,"#1e3a8a"],[10,13,"#1e3a8a"],[11,13,"#1e3a8a"],[2,14,"#f8fafc"],[3,14,"#f8fafc"],[4,14,"#f8fafc"],[5,14,"#f8fafc"],[6,14,"#f8fafc"],[7,14,"#f8fafc"],[8,14,"#f8fafc"],[9,14,"#f8fafc"],[10,14,"#f8fafc"],[11,14,"#f8fafc"],[2,15,"#1e3a8a"],[3,15,"#1e3a8a"],[4,15,"#1e3a8a"],[5,15,"#1e3a8a"],[6,15,"#1e3a8a"],[7,15,"#1e3a8a"],[8,15,"#1e3a8a"],[9,15,"#1e3a8a"],[10,15,"#1e3a8a"]]}];
+const PAINT_ORDER = ['body', 'neck', 'face', 'head'];
+
+function paintOutfit(c, scale, equipped, alpha = 1, skipFace = false, ox = 0, oy = 0) {
+  if (!equipped) return;
+  c.save();
+  c.globalAlpha = alpha;
+  for (const slot of PAINT_ORDER) {
+    if (skipFace && slot === 'face') continue;
+    const id = equipped[slot];
+    if (!id) continue;
+    const it = OUTFITS.find(o => o.id === id);
+    if (!it) continue;
+    for (const [x, y, col] of it.px) {
+      c.fillStyle = col;
+      c.fillRect(ox + x * scale, oy + y * scale, scale, scale);
+    }
+  }
+  c.restore();
+}
+
+function drawBaseSprite(c, scale) {
+  c.clearRect(0, 0, 20 * scale, 18 * scale);
+  for (let row = 0; row < ferretSprite.length; row++) {
+    for (let col = 0; col < ferretSprite[row].length; col++) {
+      const v = ferretSprite[row][col];
+      if (v === 0) continue;
+      c.fillStyle = P[v];
+      c.fillRect(col * scale, row * scale, scale, scale);
+    }
+  }
+}
 
 function drawFerret(sleeping = false, happy = false, sad = false, dead = false) {
   ctx.clearRect(0, 0, 60, 54);
@@ -2004,6 +2167,7 @@ function drawFerret(sleeping = false, happy = false, sad = false, dead = false) 
         ctx.fillRect(col * scale, row * scale, scale, scale);
       }
     }
+    paintOutfit(ctx, scale, currentEquipped, 0.5, true);
     // X rosse sugli occhi (riga 4, colonne 3-4 e 7-8 nel nuovo sprite)
     ctx.fillStyle = '#f87171';
     const s = scale;
@@ -2032,6 +2196,7 @@ function drawFerret(sleeping = false, happy = false, sad = false, dead = false) 
       ctx.fillRect(col * scale, row * scale, scale, scale);
     }
   }
+  paintOutfit(ctx, scale, currentEquipped, sleeping ? 0.6 : 1);
 }
 
 drawFerret();
@@ -2055,7 +2220,8 @@ function startAnim() {
 // ─────────────── STATO ───────────────
 let petState = {
   hunger: 80, energy: 70, fun: 60, clean: 90, mood: 75,
-  sleeping: false, dead: false, dying: false, lastUpdate: Date.now()
+  sleeping: false, dead: false, dying: false, lastUpdate: Date.now(),
+  coins: 0, owned: {}, equipped: {}
 };
 
 const EMOTIONS = {
@@ -2122,6 +2288,8 @@ function updateUI(s) {
     sickBadge.classList.remove('visible');
     petScreen.classList.remove('sick-screen');
   }
+  currentEquipped = s.equipped || {};
+  updateCoinUI(s);
   drawFerret(s.sleeping, emo === 'veryHappy', emo === 'sad', s.dead);
 }
 
@@ -2236,6 +2404,150 @@ setInterval(() => {
   set(petRef, s);
 }, 30000);
 
+// ─────────────── MONETE ───────────────
+// Si guadagnano badando a Pan. Se Pan ne ha davvero bisogno (statistica bassa) si guadagna di più,
+// se è già al top si guadagna poco: così non conviene "farmare" azioni inutili.
+function addCoins(st, base, statBefore) {
+  const mult = (statBefore === undefined) ? 1 : (statBefore < 50 ? 1.5 : statBefore < 90 ? 1 : 0.4);
+  const gain = Math.max(1, Math.round(base * mult));
+  const before = Math.max(0, Math.min(COIN_MAX, Math.round(st.coins || 0)));
+  const after = Math.min(COIN_MAX, before + gain);
+  st.coins = after;
+  const gained = after - before;
+  setTimeout(() => showNotif(gained > 0 ? `🪙 +${gained} monete!` : `🪙 Salvadanaio pieno! (${COIN_MAX})`), 700);
+  return gained;
+}
+
+function updateCoinUI(s) {
+  const coins = Math.max(0, Math.min(COIN_MAX, Math.round(s.coins || 0)));
+  document.getElementById('coinVal').textContent = coins;
+  document.getElementById('coinRow').classList.toggle('full', coins >= COIN_MAX);
+  if (document.getElementById('shopOverlay').classList.contains('active')) renderShop();
+}
+
+// ─────────────── SHOP ───────────────
+let shopMsgText = '';
+
+function renderShop() {
+  const s = petState || {};
+  const coins = Math.max(0, Math.min(COIN_MAX, Math.round(s.coins || 0)));
+  const owned = s.owned || {};
+  const eq = s.equipped || {};
+
+  document.getElementById('shopCoins').textContent = '🪙 ' + coins;
+  document.getElementById('shopMsg').textContent = shopMsgText;
+
+  // anteprima di Pan con i vestitini indossati
+  const pc = document.getElementById('shopPan').getContext('2d');
+  pc.imageSmoothingEnabled = false;
+  drawBaseSprite(pc, 3);
+  paintOutfit(pc, 3, eq);
+
+  const list = document.getElementById('shopList');
+  const keepScroll = list.scrollTop;
+  list.innerHTML = '';
+
+  OUTFIT_SLOTS.forEach(([slot, label]) => {
+    const head = document.createElement('div');
+    head.className = 'shop-slot';
+    head.textContent = '▸ ' + label;
+    list.appendChild(head);
+
+    OUTFITS.filter(o => o.slot === slot)
+      .sort((a, b) => ([0, 11].includes(new Date().getMonth()) ? (!!b.xmas - !!a.xmas) : 0))
+      .forEach(it => {
+      const isOwned = !!owned[it.id];
+      const isOn = eq[slot] === it.id;
+
+      const row = document.createElement('div');
+      row.className = 'shop-item' + (isOn ? ' equipped' : '');
+
+      const cv = document.createElement('canvas');
+      cv.width = 60; cv.height = 54;
+      const cc = cv.getContext('2d');
+      cc.imageSmoothingEnabled = false;
+      drawBaseSprite(cc, 3);
+      paintOutfit(cc, 3, { [slot]: it.id });
+
+      const info = document.createElement('div');
+      info.className = 'si-info';
+      const nm = document.createElement('span');
+      nm.textContent = it.icon + ' ' + it.name + (it.xmas ? ' 🎄' : '');
+      const pr = document.createElement('span');
+      pr.className = 'si-price';
+      pr.textContent = isOwned ? (isOn ? 'INDOSSATO' : 'COMPRATO') : '🪙 ' + it.price;
+      info.appendChild(nm);
+      info.appendChild(pr);
+
+      const btn = document.createElement('button');
+      if (!isOwned) {
+        btn.className = 'shop-act buy' + (coins < it.price ? ' poor' : '');
+        btn.textContent = 'COMPRA';
+      } else if (isOn) {
+        btn.className = 'shop-act on';
+        btn.textContent = 'TOGLI';
+      } else {
+        btn.className = 'shop-act';
+        btn.textContent = 'INDOSSA';
+      }
+      btn.onclick = () => shopAction(it.id);
+
+      row.appendChild(cv);
+      row.appendChild(info);
+      row.appendChild(btn);
+      list.appendChild(row);
+    });
+  });
+  list.scrollTop = keepScroll;
+}
+
+window.openShop = function() {
+  shopMsgText = '';
+  renderShop();
+  document.getElementById('shopOverlay').classList.add('active');
+};
+
+window.closeShop = function() {
+  document.getElementById('shopOverlay').classList.remove('active');
+};
+
+window.shopAction = function(id) {
+  const it = OUTFITS.find(o => o.id === id);
+  if (!it || !petState) return;
+  const owned = { ...(petState.owned || {}) };
+  const eq = { ...(petState.equipped || {}) };
+  const coins = Math.max(0, Math.min(COIN_MAX, Math.round(petState.coins || 0)));
+  const nick = document.getElementById('nickInput').value.trim() || 'Anonimo';
+  let chat;
+
+  if (!owned[id]) {
+    if (coins < it.price) {
+      shopMsgText = `Ti mancano ${it.price - coins} 🪙`;
+      renderShop();
+      return;
+    }
+    owned[id] = true;
+    eq[it.slot] = id;
+    petState = { ...petState, coins: coins - it.price };
+    shopMsgText = `${it.icon} ${it.name} comprato!`;
+    chat = `🛍️ ha comprato ${it.icon} ${it.name} per Pan!`;
+  } else if (eq[it.slot] === id) {
+    delete eq[it.slot];
+    shopMsgText = `${it.name} tolto.`;
+    chat = `👕 ha tolto ${it.icon} ${it.name} a Pan`;
+  } else {
+    eq[it.slot] = id;
+    shopMsgText = `Pan indossa ${it.name}!`;
+    chat = `👕 ha vestito Pan con ${it.icon} ${it.name}`;
+  }
+
+  const newState = { ...petState, owned, equipped: eq, lastUpdate: Date.now() };
+  petState = newState;
+  set(petRef, newState);
+  updateUI(newState);
+  pushChatMsg(nick, chat, 'action');
+};
+
 // ─────────────── AZIONI ───────────────
 const ACTIONS = {
   feed:     { hunger: +30, energy: +5,  fun: 0,   clean: -3,  mood: +5,  msg: '🍖 ha mangiato!' },
@@ -2309,6 +2621,7 @@ window.doAction = function(action) {
       showNotif('💊 Pan è tornato in vita!');
     } else if (action === 'medicine' && petState.sick) {
       newState.sick = false;
+      addCoins(newState, 10);
       showNotif('💊 Pan è guarito! Che sollievo~ 🌟');
       pushChatMsg('🤖 Sistema', '🌟 Pan è guarito! Grazie a chi gli ha dato la pillola 💊', 'system');
       startAnim();
@@ -2590,6 +2903,7 @@ function _mg2ApplyBonus(funBonus, tries, secret) {
     hunger: Math.max(0,   (petState.hunger || 0) - 6),
     lastUpdate: Date.now()
   };
+  addCoins(newState, Math.max(1, Math.round(funBonus / 5)), petState.fun);
   petState = newState;
   set(petRef, newState);
   startAnim();
@@ -2744,6 +3058,7 @@ function _mg3ApplyBonus(funBonus, level) {
     hunger: Math.max(0,   (petState.hunger || 0) - 8),
     lastUpdate: Date.now()
   };
+  addCoins(newState, Math.max(1, Math.round(funBonus / 5)), petState.fun);
   petState = newState;
   set(petRef, newState);
   startAnim();
@@ -2875,6 +3190,7 @@ function mgEnd() {
     hunger: Math.max(0,   (petState.hunger || 0) - 8),
     lastUpdate: Date.now()
   };
+  addCoins(newState, Math.max(1, Math.round(funBonus / 5)), petState.fun);
   petState = newState;
   set(petRef, newState);
   startAnim();
@@ -2897,6 +3213,7 @@ document.addEventListener('keydown', (e) => {
     window.closeClean();
     window.closePetGame();
     window.closeFeedGame();
+    window.closeShop();
   }
   // Supporto tastiera per il minigioco
   if (mgActive && !mgAnswered) {
@@ -2984,6 +3301,7 @@ function _cleanDrawBg() {
       ctx.fillRect(ox + col * scale, oy + row * scale, scale, scale);
     }
   }
+  paintOutfit(ctx, scale, currentEquipped, 1, false, ox, oy);
 
   // testo "PULITO!" in basso
   ctx.font = '10px "Press Start 2P", monospace';
@@ -3123,6 +3441,7 @@ function _cleanFinish() {
     energy: Math.max(0,   (petState.energy || 0) - 5),
     lastUpdate: Date.now()
   };
+  addCoins(newState, 6, petState.clean);
   petState = newState;
   set(petRef, newState);
   startAnim();
@@ -3237,6 +3556,7 @@ function _pgDraw() {
       ctx.fillRect(ox + col*s, oy + row*s, s, s);
     }
   }
+  paintOutfit(ctx, s, currentEquipped, 1, false, ox, oy);
 
   // Evidenzia zone accarezzate con glow viola
   pgZones.forEach((z, i) => {
@@ -3361,6 +3681,7 @@ function _pgFinish() {
     energy: Math.max(0,   (petState.energy|| 0) - 3),
     lastUpdate: Date.now()
   };
+  addCoins(newState, 5, petState.mood);
   petState = newState;
   set(petRef, newState);
   startAnim();
@@ -3429,6 +3750,7 @@ function openFeedGame() {
       cx.fillStyle = localP[v];
       cx.fillRect(col*s, row*s, s, s);
     }
+  paintOutfit(cx, s, currentEquipped, 1);
 
   _fgNextRound();
 }
@@ -3515,6 +3837,7 @@ function _fgEnd() {
     clean:  Math.max(0,   (petState.clean  || 0) - 3),
     lastUpdate: Date.now()
   };
+  addCoins(newState, Math.max(1, Math.round(hungerBonus / 5)), petState.hunger);
   petState = newState;
   set(petRef, newState);
   startAnim();
@@ -3643,6 +3966,7 @@ function _sgFinish() {
       energy: Math.max(petState.energy || 0, 30),
       lastUpdate: Date.now()
     };
+    addCoins(newState, 15);
     petState = newState;
     set(petRef, newState);
     startAnim();
