@@ -2035,7 +2035,7 @@
      ============================================================ -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, onValue, set, push, remove, serverTimestamp, onDisconnect, increment, runTransaction }
+import { getDatabase, ref, onValue, set, update, push, remove, serverTimestamp, onDisconnect, increment, runTransaction }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 // ⬇⬇⬇  INCOLLA QUI LA TUA firebaseConfig  ⬇⬇⬇
@@ -2358,37 +2358,83 @@ function applyDecay(s) {
 const petRef = ref(db, 'pet');
 const chatRef = ref(db, 'chat');
 const visitorsRef = ref(db, 'visitors');
+let hasSyncedFromDb = false;
 
-// Sincronizza stato
+function normalizePetState(raw) {
+  return {
+    hunger: typeof raw.hunger === 'number' ? raw.hunger : 80,
+    energy: typeof raw.energy === 'number' ? raw.energy : 70,
+    fun: typeof raw.fun === 'number' ? raw.fun : 60,
+    clean: typeof raw.clean === 'number' ? raw.clean : 90,
+    mood: typeof raw.mood === 'number' ? raw.mood : 75,
+    sleeping: !!raw.sleeping,
+    dead: !!raw.dead,
+    dying: !!raw.dying,
+    sick: !!raw.sick,
+    lastUpdate: typeof raw.lastUpdate === 'number' ? raw.lastUpdate : Date.now(),
+    coins: Math.max(0, Math.min(COIN_MAX, Math.round(raw.coins || 0))),
+    owned: (raw.owned && typeof raw.owned === 'object') ? raw.owned : {},
+    equipped: (raw.equipped && typeof raw.equipped === 'object') ? raw.equipped : {}
+  };
+}
+
+function savePetState(stateToSave) {
+  if (!hasSyncedFromDb) return Promise.resolve();
+  const payload = normalizePetState(stateToSave);
+  return update(petRef, payload).catch((err) => {
+    console.error('Errore salvataggio Firebase /pet:', err);
+    showNotif('⚠️ Errore di salvataggio su Firebase!');
+  });
+}
+
+// Sincronizza stato (solo lettura + aggiornamento UI locale, senza loop di scrittura)
 onValue(petRef, (snap) => {
   const raw = snap.val();
   if (!raw) {
-    // Prima volta: inizializza
-    set(petRef, { ...petState, lastUpdate: Date.now() });
+    // Prima volta assoluta: inizializza il nodo /pet se davvero inesistente
+    const initialState = normalizePetState({ lastUpdate: Date.now() });
+    hasSyncedFromDb = true;
+    petState = initialState;
+    updateUI(initialState);
+    set(petRef, initialState).catch((err) => {
+      console.error('Errore inizializzazione Firebase /pet:', err);
+    });
     return;
   }
-  const s = applyDecay(raw);
+
+  hasSyncedFromDb = true;
+  const normalized = normalizePetState(raw);
+  const s = applyDecay(normalized);
+
   // Notifica se Pan si è appena ammalato
   if (s._justGotSick) {
     pushChatMsg('🤖 Sistema', '🤒 Pan si è ammalato! Dategli la pillola 💊 al più presto!', 'system');
     showNotif('🤒 Pan si è ammalato!');
   }
   delete s._justGotSick;
+
   // Notifica se Pan si è svegliato da solo (energia piena, non è ora di nanna)
   if (s._justWokeUp) {
     pushChatMsg('🤖 Sistema', '⚡ Pan si è svegliato da solo: ha troppa energia per dormire!', 'system');
     showNotif('⚡ Pan si è svegliato, troppa energia!');
   }
   delete s._justWokeUp;
+
   petState = s;
   updateUI(s);
-  // Salva il decay
-  set(petRef, s);
+
+  // Salva il decadimento accumulato solo se è passato almeno 1 minuto dall'ultimo salvataggio
+  if ((Date.now() - (raw.lastUpdate || 0)) >= 60000) {
+    savePetState(s);
+  }
+}, (err) => {
+  console.error('Errore lettura Firebase /pet:', err);
+  showNotif('⚠️ Permessi Firebase negati!');
 });
 
-// Aggiorna ogni 30s il decay
+// Aggiorna ogni 30s il decay (solo dopo aver sincronizzato dal DB)
 setInterval(() => {
-  if (!petState) return;
+  if (!hasSyncedFromDb || !petState) return;
   const s = applyDecay(petState);
   if (s._justGotSick) {
     pushChatMsg('🤖 Sistema', '🤒 Pan si è ammalato! Dategli la pillola 💊 al più presto!', 'system');
@@ -2401,7 +2447,8 @@ setInterval(() => {
   }
   delete s._justWokeUp;
   petState = s;
-  set(petRef, s);
+  updateUI(s);
+  savePetState(s);
 }, 30000);
 
 // ─────────────── MONETE ───────────────
@@ -2543,7 +2590,7 @@ window.shopAction = function(id) {
 
   const newState = { ...petState, owned, equipped: eq, lastUpdate: Date.now() };
   petState = newState;
-  set(petRef, newState);
+  savePetState(newState);
   updateUI(newState);
   pushChatMsg(nick, chat, 'action');
 };
@@ -2626,7 +2673,7 @@ window.doAction = function(action) {
       pushChatMsg('🤖 Sistema', '🌟 Pan è guarito! Grazie a chi gli ha dato la pillola 💊', 'system');
       startAnim();
       petState = newState;
-      set(petRef, newState);
+      savePetState(newState);
       const nick2 = document.getElementById('nickInput').value.trim() || 'Anonimo';
       pushChatMsg(nick2, '💊 ha curato Pan!', 'action');
       return;
@@ -2644,7 +2691,7 @@ window.doAction = function(action) {
   }
 
   petState = newState;
-  set(petRef, newState);
+  savePetState(newState);
   startAnim();
 
   // Manda messaggio di azione in chat
@@ -2780,7 +2827,7 @@ function checkAutoSleep() {
       autoSleptToday = true;
       const newState = { ...petState, sleeping: true, lastUpdate: Date.now() };
       petState = newState;
-      set(petRef, newState);
+      savePetState(newState);
       pushChatMsg('🤖 Sistema', '💤 Sono le 19:30 — Pan va a nanna automaticamente! Buonanotte~ 🌙', 'system');
       showNotif('🌙 Pan va a nanna automaticamente!');
     }
@@ -2792,7 +2839,7 @@ function checkAutoSleep() {
       autoWokeToday = true;
       const newState = { ...petState, sleeping: false, lastUpdate: Date.now() };
       petState = newState;
-      set(petRef, newState);
+      savePetState(newState);
       pushChatMsg('🤖 Sistema', '☀️ Sono le 7:30 — Pan si sveglia riposato! Buongiorno~ 🌅', 'system');
       showNotif('☀️ Pan si è svegliato!');
     }
@@ -2905,7 +2952,7 @@ function _mg2ApplyBonus(funBonus, tries, secret) {
   };
   addCoins(newState, Math.max(1, Math.round(funBonus / 5)), petState.fun);
   petState = newState;
-  set(petRef, newState);
+  savePetState(newState);
   startAnim();
   const nick = document.getElementById('nickInput').value.trim() || 'Anonimo';
   pushChatMsg(nick, `🔢 ha giocato a Indovina (${tries} tentativi, era ${secret})! +${funBonus} divertimento`, 'action');
@@ -3060,7 +3107,7 @@ function _mg3ApplyBonus(funBonus, level) {
   };
   addCoins(newState, Math.max(1, Math.round(funBonus / 5)), petState.fun);
   petState = newState;
-  set(petRef, newState);
+  savePetState(newState);
   startAnim();
   const nick = document.getElementById('nickInput').value.trim() || 'Anonimo';
   pushChatMsg(nick, `🎨 ha giocato a Memory (lv.${level})! +${funBonus} divertimento`, 'action');
@@ -3192,7 +3239,7 @@ function mgEnd() {
   };
   addCoins(newState, Math.max(1, Math.round(funBonus / 5)), petState.fun);
   petState = newState;
-  set(petRef, newState);
+  savePetState(newState);
   startAnim();
 
   const nick = document.getElementById('nickInput').value.trim() || 'Anonimo';
@@ -3443,7 +3490,7 @@ function _cleanFinish() {
   };
   addCoins(newState, 6, petState.clean);
   petState = newState;
-  set(petRef, newState);
+  savePetState(newState);
   startAnim();
 
   const nick = document.getElementById('nickInput').value.trim() || 'Anonimo';
@@ -3683,7 +3730,7 @@ function _pgFinish() {
   };
   addCoins(newState, 5, petState.mood);
   petState = newState;
-  set(petRef, newState);
+  savePetState(newState);
   startAnim();
 
   const nick = document.getElementById('nickInput').value.trim() || 'Anonimo';
@@ -3839,7 +3886,7 @@ function _fgEnd() {
   };
   addCoins(newState, Math.max(1, Math.round(hungerBonus / 5)), petState.hunger);
   petState = newState;
-  set(petRef, newState);
+  savePetState(newState);
   startAnim();
 
   const nick = document.getElementById('nickInput').value.trim() || 'Anonimo';
@@ -3968,7 +4015,7 @@ function _sgFinish() {
     };
     addCoins(newState, 15);
     petState = newState;
-    set(petRef, newState);
+    savePetState(newState);
     startAnim();
 
     pushChatMsg('🤖 Sistema', `💓 ${nick} ha salvato Pan appena in tempo! [${sgScore}/${SG_ROUNDS}]`, 'system');
@@ -3986,7 +4033,7 @@ function _sgFinish() {
       lastUpdate: Date.now()
     };
     petState = newState;
-    set(petRef, newState);
+    savePetState(newState);
     startAnim();
 
     pushChatMsg('🤖 Sistema', `💔 Non è stato possibile salvare Pan... [${sgScore}/${SG_ROUNDS}] Dategli le medicine per rianimarlo!`, 'system');
